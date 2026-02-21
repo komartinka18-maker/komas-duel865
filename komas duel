@@ -1,0 +1,220 @@
+-- ============================================================
+-- KOMA HUB | 22S DUELS REPLICA - ULTIMATE BLACK EDITION
+-- ============================================================
+local LP = game.Players.LocalPlayer
+local RS = game:GetService("RunService")
+local TS = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+
+getgenv().Config = {
+    SpeedBoost = false, BoostSpeed = 60, AutoDisablePlot = false,
+    AntiRagdoll = true, SpinBot = false, SpinSpeed = 30,
+    SpamBat = false, AutoSteal = true, BatAimbot = false, AimRadius = 34,
+    GalaxySkyBright = false, GalaxyMode = true, GravityP = 31,
+    HopPower = 16, SpeedWhileStealing = true, StealSpeed = 29,
+    Unwalk = false, Optimizer = false, Xray = false
+}
+
+-- UI ENGINE (1:1 Visual Match)
+local ScreenGui = Instance.new("ScreenGui", game.CoreGui)
+local Main = Instance.new("Frame", ScreenGui)
+Main.Size = UDim2.new(0, 450, 0, 580)
+Main.Position = UDim2.new(0.5, -225, 0.5, -290)
+Main.BackgroundColor3 = Color3.fromRGB(5, 5, 5)
+Main.BorderSizePixel = 0
+Main.Active, Main.Draggable = true, true
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 15)
+Instance.new("UIStroke", Main).Color = Color3.fromRGB(140, 50, 255)
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1, 0, 0, 50)
+Title.Text = "22S DUELS\ndiscord.gg/22s"
+Title.TextColor3, Title.Font, Title.TextSize = Color3.new(1,1,1), "GothamBold", 18
+Title.BackgroundTransparency = 1
+
+local Scroll = Instance.new("ScrollingFrame", Main)
+Scroll.Size = UDim2.new(1, -20, 1, -120)
+Scroll.Position = UDim2.new(0, 10, 0, 60)
+Scroll.BackgroundTransparency, Scroll.ScrollBarThickness = 1, 0
+local Layout = Instance.new("UIListLayout", Scroll)
+Layout.Padding = UDim.new(0, 12)
+
+-- --- HELPER: COMPONENTS ---
+local function CreateToggle(name, var, keybind)
+    local f = Instance.new("Frame", Scroll)
+    f.Size = UDim2.new(0.95, 0, 0, 40)
+    f.BackgroundTransparency = 1
+    
+    local l = Instance.new("TextLabel", f)
+    l.Text = (keybind and "["..keybind.."] " or "")..name
+    l.TextColor3, l.Font, l.TextSize = Color3.new(1,1,1), "Gotham", 14
+    l.Size = UDim2.new(0.7, 0, 1, 0)
+    l.TextXAlignment = "Left"
+    l.BackgroundTransparency = 1
+
+    local b = Instance.new("TextButton", f)
+    b.Size = UDim2.new(0, 45, 0, 22)
+    b.Position = UDim2.new(0.85, 0, 0.2, 0)
+    b.BackgroundColor3 = getgenv().Config[var] and Color3.fromRGB(140, 50, 255) or Color3.fromRGB(35, 35, 35)
+    b.Text = ""
+    Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+    
+    local dot = Instance.new("Frame", b)
+    dot.Size = UDim2.new(0, 16, 0, 16)
+    dot.Position = getgenv().Config[var] and UDim2.new(0.55, 0, 0.15, 0) or UDim2.new(0.1, 0, 0.15, 0)
+    dot.BackgroundColor3 = Color3.new(1,1,1)
+    Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+    b.MouseButton1Click:Connect(function()
+        getgenv().Config[var] = not getgenv().Config[var]
+        TS:Create(b, TweenInfo.new(0.2), {BackgroundColor3 = getgenv().Config[var] and Color3.fromRGB(140, 50, 255) or Color3.fromRGB(35, 35, 35)}):Play()
+        TS:Create(dot, TweenInfo.new(0.2), {Position = getgenv().Config[var] and UDim2.new(0.55, 0, 0.15, 0) or UDim2.new(0.1, 0, 0.15, 0)}):Play()
+    end)
+end
+
+local function CreateSlider(name, min, max, var)
+    local f = Instance.new("Frame", Scroll)
+    f.Size = UDim2.new(0.95, 0, 0, 50)
+    f.BackgroundTransparency = 1
+    
+    local l = Instance.new("TextLabel", f)
+    l.Text = name..": "..getgenv().Config[var]
+    l.TextColor3, l.Font, l.TextSize = Color3.fromRGB(180, 180, 180), "Gotham", 12
+    l.Size = UDim2.new(1, 0, 0, 20)
+    l.TextXAlignment = "Left"
+    l.BackgroundTransparency = 1
+
+    local s = Instance.new("Frame", f)
+    s.Size = UDim2.new(1, 0, 0, 4)
+    s.Position = UDim2.new(0, 0, 0, 35)
+    s.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    
+    local fill = Instance.new("Frame", s)
+    fill.Size = UDim2.new((getgenv().Config[var]-min)/(max-min), 0, 1, 0)
+    fill.BackgroundColor3 = Color3.fromRGB(140, 50, 255)
+
+    local btn = Instance.new("TextButton", s)
+    btn.Size = UDim2.new(1, 0, 4, 0)
+    btn.Position = UDim2.new(0, 0, -1.5, 0)
+    btn.BackgroundTransparency = 1
+    btn.Text = ""
+
+    btn.MouseButton1Down:Connect(function()
+        local move; move = UIS.InputChanged:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseMovement then
+                local p = math.clamp((input.Position.X - s.AbsolutePosition.X) / s.AbsoluteSize.X, 0, 1)
+                local val = math.floor(min + (max - min) * p)
+                getgenv().Config[var] = val
+                l.Text = name..": "..val
+                fill.Size = UDim2.new(p, 0, 1, 0)
+            end
+        end)
+        local release; release = UIS.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                move:Disconnect()
+                release:Disconnect()
+            end
+        end)
+    end)
+end
+
+-- --- BUILD UI ---
+CreateToggle("Speed Boost", "SpeedBoost", "V")
+CreateSlider("Boost Speed", 1, 150, "BoostSpeed")
+CreateToggle("Auto Disable on Plot", "AutoDisablePlot")
+CreateToggle("Anti Ragdoll", "AntiRagdoll")
+CreateToggle("Spin Bot", "SpinBot", "N")
+CreateSlider("Spin Speed", 1, 500, "SpinSpeed")
+CreateToggle("Spam Bat", "SpamBat")
+CreateToggle("Auto Steal", "AutoSteal")
+CreateToggle("Bat Aimbot", "BatAimbot", "X")
+CreateSlider("Aimbot Radius", 1, 100, "AimRadius")
+CreateToggle("Galaxy Mode", "GalaxyMode", "M")
+CreateSlider("Gravity %", 1, 100, "GravityP")
+CreateSlider("Hop Power", 1, 100, "HopPower")
+CreateToggle("Speed While Stealing", "SpeedWhileStealing")
+CreateSlider("Steal Speed", 1, 100, "StealSpeed")
+CreateToggle("Unwalk", "Unwalk")
+CreateToggle("Optimizer + Xray", "Optimizer")
+
+local SaveBtn = Instance.new("TextButton", Main)
+SaveBtn.Size = UDim2.new(0.9, 0, 0, 45)
+SaveBtn.Position = UDim2.new(0.05, 0, 0.9, 0)
+SaveBtn.BackgroundColor3 = Color3.fromRGB(140, 50, 255)
+SaveBtn.Text = "SAVE CONFIG"
+SaveBtn.TextColor3, SaveBtn.Font = Color3.new(1,1,1), "GothamBold"
+Instance.new("UICorner", SaveBtn)
+
+-- --- CRAZY LOGIC ENGINE ---
+local spinObj = nil
+
+RS.Heartbeat:Connect(function()
+    pcall(function()
+        local char = LP.Character
+        local root = char.HumanoidRootPart
+        local hum = char.Humanoid
+
+        -- 1. PLOT CHECK & SPEED
+        local onPlot = false -- Itt kellene a játék-specifikus Plot detektálás
+        if getgenv().Config.AutoDisablePlot and onPlot then
+            getgenv().Config.SpeedBoost = false
+        end
+
+        if getgenv().Config.SpeedBoost and hum.MoveDirection.Magnitude > 0 then
+            local speed = getgenv().Config.BoostSpeed
+            if getgenv().Config.SpeedWhileStealing and getgenv().Config.AutoSteal then
+                speed = getgenv().Config.StealSpeed
+            end
+            root.AssemblyLinearVelocity = Vector3.new(hum.MoveDirection.X * speed, root.AssemblyLinearVelocity.Y, hum.MoveDirection.Z * speed)
+        end
+
+        -- 2. SPIN BOT (22S Style)
+        if getgenv().Config.SpinBot then
+            if not spinObj then spinObj = Instance.new("BodyAngularVelocity", root) spinObj.MaxTorque = Vector3.new(0, math.huge, 0) end
+            spinObj.AngularVelocity = Vector3.new(0, getgenv().Config.SpinSpeed, 0)
+        elseif spinObj then spinObj:Destroy() spinObj = nil end
+
+        -- 3. GRAVITY %
+        workspace.Gravity = (196.2 * (getgenv().Config.GravityP / 100))
+
+        -- 4. ANTI RAGDOLL
+        if getgenv().Config.AntiRagdoll and hum:GetState() == Enum.HumanoidStateType.Ragdoll then
+            hum:ChangeState(Enum.HumanoidStateType.Running)
+        end
+        
+        -- 5. UNWALK
+        hum.WalkSpeed = getgenv().Config.Unwalk and 0 or 16
+    end)
+end)
+
+-- SPAM BAT & AUTO STEAL
+task.spawn(function()
+    while task.wait(0.05) do
+        if getgenv().Config.SpamBat then
+            local bat = LP.Backpack:FindFirstChild("Bat") or LP.Character:FindFirstChild("Bat")
+            if bat then bat:Activate() end
+        end
+        
+        if getgenv().Config.AutoSteal then
+            for _, v in pairs(workspace:GetDescendants()) do
+                if (v:IsA("ProximityPrompt") or v:IsA("ClickDetector")) then
+                    local dist = (LP.Character.HumanoidRootPart.Position - (v.Parent:IsA("BasePart") and v.Parent.Position or v.Parent:GetModelCFrame().p)).Magnitude
+                    if dist < 45 then
+                        if v:IsA("ProximityPrompt") then fireproximityprompt(v) else fireclickdetector(v) end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- GALAXY MODE & OPTIMIZER
+if getgenv().Config.GalaxyMode then
+    local sky = Instance.new("Sky", Lighting)
+    sky.SkyboxBk = "rbxassetid://159454299" -- Galaxy asset
+    Lighting.Brightness = 2
+    Lighting.ExposureCompensation = 3
+end
+
+print("KOMA HUB | 22S ULTIMATE LOADED!")
